@@ -1,0 +1,51 @@
+{
+  "name": "cf-trace-rewritten",
+  "domain": "-",
+  "expect": "exit 2",
+  "covers": ["AC-3a"],
+  "note": "引用被改了一个词，引文不是来源文本的连续子串；freeze 必须拒收并点名条目 K2",
+  "files": {},
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "把导出功能补上：导出文件必须带表头；导出后要打印 EXPORT_OK；行数要和源数据一致。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "导出脚本打印 EXPORT_OK",
+        "quote": "导出后要打印 EXPORT_OK",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('EXPORT_OK')"],
+        "expect": {"exit_code": 0, "stdout_has": ["EXPORT_OK"]}
+      },
+      {
+        "id": "K2",
+        "statement": "导出文件带表头",
+        "quote": "导出文件必须包含表头",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('HEADER_OK')"],
+        "expect": {"exit_code": 0, "stdout_has": ["HEADER_OK"]}
+      },
+      {
+        "id": "K3",
+        "statement": "导出行数与源数据一致",
+        "quote": "行数要和源数据一致",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('ROWS_MATCH')"],
+        "expect": {"exit_code": 0, "stdout_has": ["ROWS_MATCH"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 2,
+      "stdout_has": ["E-QUOTE-NOT-IN-SOURCE", "K2", "引文片段"],
+      "stdout_lacks": ["通过"],
+      "expect_missing": ["{state}/contract.json", "{state}/ledger.jsonl"]
+    }
+  ]
+}

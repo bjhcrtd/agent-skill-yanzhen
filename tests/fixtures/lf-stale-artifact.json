@@ -1,0 +1,99 @@
+{
+  "name": "lf-stale-artifact",
+  "domain": "data",
+  "expect": "BLOCKED->PASS",
+  "covers": ["AC-7a"],
+  "note": "取证后改了产物：D1 绑定 analysis.md 所以变失效（未声明产物的 D2/D3 不受影响）；只对 D1 重新取证后回到通过",
+  "files": {
+    "sales_q4.csv": "region,q4_amount\neast,1280\nnorth,940\nsouth,810\nwest,600\n",
+    "analysis.md": "# Q4 区域分析\n\n摘要：四区 Q4 合计 3630 万元，华东区最高、西部区最低。\n\n## 分区域合计\n\n| 区域 | Q4 合计 |\n| --- | --- |\n| 华东 | 1280 |\n| 华北 | 940 |\n| 华南 | 810 |\n| 西部 | 600 |\n\n## 结论\n\n华东区 Q4 合计 1,280 万元，为四区最高；西部 600 万元为四区最低。\n\n数据来源：sales_q4.csv。\n",
+    "tools/check_q4.py": "import csv\nimport re\nimport sys\nfrom pathlib import Path\n\nrows = list(csv.DictReader(open('sales_q4.csv', encoding='utf-8')))\ntotals = {}\nfor row in rows:\n    key = row['region'].strip()\n    totals[key] = totals.get(key, 0) + int(row['q4_amount'])\n\ntext = Path('analysis.md').read_text(encoding='utf-8')\nseen = {}\nfor line in text.split('\\n'):\n    m = re.match(r'^\\|\\s*(\\S+)\\s*\\|\\s*(\\d+)\\s*\\|\\s*$', line)\n    if m and m.group(1) != '---':\n        seen[m.group(1)] = int(m.group(2))\n\nnames = {'east': '华东', 'north': '华北', 'south': '华南', 'west': '西部'}\nok = 0\nfor key, value in totals.items():\n    if seen.get(names.get(key, key)) == value:\n        ok += 1\nprint('ALL_MATCH %d/%d' % (ok, len(totals)))\nsys.exit(0 if ok == len(totals) else 1)\n",
+    "tools/check_summary.py": "import re\nfrom pathlib import Path\n\ntext = Path('analysis.md').read_text(encoding='utf-8')\nm = re.search(r'^摘要[：:](.*)$', text, re.M)\nn = len(m.group(1).strip()) if m else -1\nprint('CHARS=%d' % n)\nprint('SUMMARY_OK' if 0 < n <= 120 else 'SUMMARY_TOO_LONG')\n",
+    "tools/check_head.py": "import csv\n\nrows = list(csv.DictReader(open('sales_q4.csv', encoding='utf-8')))\nheader = ','.join(rows[0].keys()) if rows else ''\ndup = len(rows) - len({r['region'] for r in rows})\nprint('HEADER=%s DUP=%d' % (header, dup))\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "按 sales_q4.csv 写一份 analysis.md：各区域 Q4 合计别算错；开头摘要不超过 120 字；列名和主键都别出错。"
+    },
+    "items": [
+      {
+        "id": "D1",
+        "statement": "各区域 Q4 合计与 sales_q4.csv 明细重算一致",
+        "quote": "各区域 Q4 合计别算错",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_q4.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["ALL_MATCH 4/4"], "artifacts": ["analysis.md"]}
+      },
+      {
+        "id": "D2",
+        "statement": "analysis.md 开头摘要不超过 120 字",
+        "quote": "开头摘要不超过 120 字",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_summary.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["CHARS=", "SUMMARY_OK"]}
+      },
+      {
+        "id": "D3",
+        "statement": "sales_q4.csv 的列名固定且主键无重复",
+        "quote": "列名和主键都别出错",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_head.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["HEADER=region,q4_amount DUP=0"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["已冻结：契约 v1，条目 3（机器验证 3 / 判读验证 0 / 用户确认 0）"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["prove", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["追加记录 3 条（已记录 3 / 被拒 0 / 未处理 0）"],
+      "max_seconds": 60
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（3/3 条达成）"],
+      "max_seconds": 30
+    },
+    {
+      "op": "patch",
+      "path": "{workdir}/analysis.md",
+      "find": "数据来源：sales_q4.csv。",
+      "replace": "数据来源：sales_q4.csv。备注：仅补一行说明，表格未改。"
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 1,
+      "stdout_has": ["未通过（剩余 1 项未达成：待补证 1）。不得宣称完成。", "产物已变更致证据失效", "| 失效 |", "失效 1 ｜", "详情：产物 analysis.md 哈希已变", "产物已变更：analysis.md #"],
+      "stdout_lacks": ["结论：通过"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["prove", "--workdir", "{workdir}", "--only", "D1"],
+      "expect_exit": 0,
+      "stdout_has": ["追加记录 1 条（已记录 1 / 被拒 0 / 未处理 2）"],
+      "max_seconds": 60
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（3/3 条达成）"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": false
+}

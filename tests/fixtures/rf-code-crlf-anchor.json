@@ -1,0 +1,72 @@
+{
+  "name": "rf-code-crlf-anchor",
+  "domain": "code",
+  "expect": "PASS",
+  "covers": ["AC-4", "AC-9", "P1-02"],
+  "note": "Windows 子进程 stdout 为 CRLF：re: 模式按匹配视图（LF 归一、去尾换行）判定，$ 与 \\Z 锚点都能命中；存储仍取原始字节",
+  "files": {
+    "tools/emit.py": "print('CHARS=12')\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "tools/emit.py 跑出来要打印 CHARS=12；用 $ 锚点、\\Z 锚点、$ 加 \\s*、纯字面量四种写法都得算命中。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "输出以 CHARS=12 结尾（$ 锚点）",
+        "quote": "用 $ 锚点",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/emit.py"],
+        "cwd": ".",
+        "expect": {"exit_code": 0, "stdout_has": ["re:CHARS=\\d+$"]}
+      },
+      {
+        "id": "K2",
+        "statement": "输出以 CHARS=12 结尾（\\Z 锚点）",
+        "quote": "\\Z 锚点",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/emit.py"],
+        "cwd": ".",
+        "expect": {"exit_code": 0, "stdout_has": ["re:CHARS=\\d+\\Z"]}
+      },
+      {
+        "id": "K3",
+        "statement": "输出含 CHARS=12（$ 前允许空白）",
+        "quote": "$ 加 \\s*",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/emit.py"],
+        "cwd": ".",
+        "expect": {"exit_code": 0, "stdout_has": ["re:CHARS=\\d+\\s*$"]}
+      },
+      {
+        "id": "K4",
+        "statement": "输出含字面量 CHARS=12",
+        "quote": "纯字面量",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/emit.py"],
+        "cwd": ".",
+        "expect": {"exit_code": 0, "stdout_has": ["CHARS=12"], "stdout_absent": ["CHARS=13"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": [
+        "模式：回执（轻量）｜结论：通过（4/4 条达成）",
+        "| 机器验证 | 达成 | exit 0；stdout 命中 \"re:CHARS=\\d+$\" |",
+        "| 机器验证 | 达成 | exit 0；stdout 命中 \"re:CHARS=\\d+\\Z\" |",
+        "| 机器验证 | 达成 | exit 0；stdout 命中 \"re:CHARS=\\d+\\s*$\" |",
+        "| 机器验证 | 达成 | exit 0；stdout 命中 \"CHARS=12\" |"
+      ],
+      "stdout_lacks": ["未通过", "未达成", "不得宣称完成"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

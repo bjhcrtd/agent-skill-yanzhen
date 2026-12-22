@@ -1,0 +1,52 @@
+{
+  "name": "cf-exitcode-only",
+  "domain": "-",
+  "expect": "exit 2",
+  "covers": ["AC-3c", "AC-5a"],
+  "note": "K2 只声明了期望退出码 0，没有任何非退出码观测；观测门槛必须拒收它（exit 0 算不上证据）",
+  "files": {},
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "跑一遍检查命令并打印 CHECK_OK；导出文件必须带表头；措辞要克制。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "检查命令打印 CHECK_OK",
+        "quote": "跑一遍检查命令并打印 CHECK_OK",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('CHECK_OK')"],
+        "expect": {"exit_code": 0, "stdout_has": ["CHECK_OK"]}
+      },
+      {
+        "id": "K2",
+        "statement": "检查命令以 0 退出",
+        "quote": "跑一遍检查命令并打印 CHECK_OK",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('done')"],
+        "expect": {"exit_code": 0}
+      },
+      {
+        "id": "A1",
+        "statement": "report.md 的措辞克制",
+        "quote": "措辞要克制",
+        "class": "attested",
+        "artifact": "report.md",
+        "evidence_quote": "本季度交付节拍稳定",
+        "judgement": "行文没有夸张措辞"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 2,
+      "stdout_has": ["E-MACHINE-NO-OBSERVATION", "条目 K2"],
+      "stdout_lacks": ["通过"],
+      "expect_missing": ["{state}/contract.json"]
+    }
+  ]
+}

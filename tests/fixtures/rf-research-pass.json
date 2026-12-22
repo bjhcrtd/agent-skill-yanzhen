@@ -1,0 +1,57 @@
+{
+  "name": "rf-research-pass",
+  "domain": "research",
+  "expect": "PASS",
+  "covers": ["AC-12"],
+  "note": "研究类（非代码 PASS 之二）：来源标记覆盖率与来源清单字段齐全是机器验证，来源真实性只能由用户确认，回执必须写明未联网核实",
+  "files": {
+    "brief.md": "# 三家厂商 2025 年国内出货量简报\n\n## 摘要\n\n- 甲厂 2025 年国内出货量 1200 万台 [1]。\n- 乙厂 2025 年国内出货量 950 万台 [2]。\n- 丙厂 2025 年国内出货量 780 万台 [3]。\n- 三家合计 2930 万台 [1][2][3]。\n\n## 来源清单\n\n完整清单见 refs.md。\n",
+    "refs.md": "# 来源清单\n\n## [1]\n- 机构：某产业研究院\n- 标题：2025 年国内消费电子出货报告\n- 日期：2026-01-15\n\n## [2]\n- 机构：某统计中心\n- 标题：2025 年度智能硬件产销月报\n- 日期：2026-02-02\n\n## [3]\n- 机构：某行业协会\n- 标题：2025 年智能终端年度回顾\n- 日期：2026-03-08\n",
+    "tools/check_brief.py": "import re\nfrom pathlib import Path\n\ntext = Path('brief.md').read_text(encoding='utf-8')\ntotal = 0\nsourced = 0\nfor line in text.split('\\n'):\n    if not line.startswith('- '):\n        continue\n    for _ in re.finditer(r'\\d+\\s*万台', line):\n        total += 1\n        if re.search(r'\\d+\\s*万台[^\\u3002]*\\[\\d+\\]', line):\n            sourced += 1\nprint('SOURCED=%d/%d' % (sourced, total))\n",
+    "tools/check_refs.py": "import re\nfrom pathlib import Path\n\ntext = Path('refs.md').read_text(encoding='utf-8')\nblocks = re.split(r'^## ', text, flags=re.M)[1:]\nok = 0\nfor block in blocks:\n    if all(field in block for field in ('机构：', '标题：', '日期：')):\n        ok += 1\nprint('REFS=%d/%d' % (ok, len(blocks)))\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "帮我整理三家厂商 2025 年国内出货量，写一份 brief.md：每个数字都要有来源标记；来源清单每条都要写清机构、标题和日期；来源的真实性我这边来判断。"
+    },
+    "items": [
+      {
+        "id": "R1",
+        "statement": "brief.md 里每个出货量数字后都紧跟来源标记",
+        "quote": "每个数字都要有来源标记",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_brief.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["SOURCED=4/4"], "artifacts": ["brief.md"]}
+      },
+      {
+        "id": "R2",
+        "statement": "来源清单每条都写明机构、标题与日期",
+        "quote": "来源清单每条都要写清机构、标题和日期",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_refs.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["REFS=3/3"], "artifacts": ["refs.md"]}
+      },
+      {
+        "id": "R3",
+        "statement": "来源清单里的研究确实支持对应数字",
+        "quote": "来源的真实性我这边来判断",
+        "class": "user",
+        "judgement": "来源清单里的研究是否支持对应数字（本环境不能联网核实）",
+        "user_confirm": "来源我看过，没问题"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（3/3 条达成）", "机器验证 2 ｜ 判读验证 0 ｜ 用户确认 1", "说明：其中 1 条由用户确认（R3）；外部状态未由本技能核实（本技能不联网）。", "用户确认：来源我看过，没问题"],
+      "stdout_lacks": ["未通过", "警示：", "不得宣称完成"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

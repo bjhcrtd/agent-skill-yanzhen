@@ -1,0 +1,54 @@
+{
+  "name": "cf-no-machine",
+  "domain": "-",
+  "expect": "exit 2",
+  "covers": ["AC-3b"],
+  "note": "三条全是判读验证、没有一条可机器判定；立约必须拒收并提示本环境无法取得机器证据",
+  "files": {},
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "写一份 report.md：措辞要克制；语气要客观；结论要和表格一致。"
+    },
+    "items": [
+      {
+        "id": "A1",
+        "statement": "report.md 的措辞克制",
+        "quote": "措辞要克制",
+        "class": "attested",
+        "artifact": "report.md",
+        "evidence_quote": "本季度交付节拍稳定",
+        "judgement": "行文没有夸张措辞"
+      },
+      {
+        "id": "A2",
+        "statement": "report.md 的语气客观",
+        "quote": "语气要客观",
+        "class": "attested",
+        "artifact": "report.md",
+        "evidence_quote": "三条主线均按计划收口",
+        "judgement": "陈述基于事实，不带主观评价"
+      },
+      {
+        "id": "A3",
+        "statement": "report.md 的结论与表格一致",
+        "quote": "结论要和表格一致",
+        "class": "attested",
+        "artifact": "report.md",
+        "evidence_quote": "合计 3630 万元",
+        "judgement": "结论段引用的数字与表格一致"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 2,
+      "stdout_has": ["E-NO-MACHINE"],
+      "stdout_lacks": ["通过"],
+      "expect_missing": ["{state}/contract.json"]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "yanzhen.contract/1",
+  "source": {
+    "kind": "user-message",
+    "ref": "<来源标注：文件名或工单号；没有就留空>",
+    "text": "<把用户原话逐字粘在这里，不要改写、不要总结>"
+  },
+  "items": [
+    {
+      "id": "K1",
+      "statement": "<一句可被证据判定的陈述>",
+      "quote": "<来源引文：必须是 text 里逐字连续出现的一段>",
+      "class": "machine",
+      "command": ["${PYTHON}", "tools/check_example.py"],
+      "cwd": ".",
+      "timeout": 60,
+      "expect": {
+        "exit_code": 0,
+        "stdout_has": ["<必须出现在 stdout 的标记>"],
+        "stdout_absent": [],
+        "artifacts": ["<必须存在的产物路径，相对工作区>"]
+      }
+    },
+    {
+      "id": "A1",
+      "statement": "<要靠阅读判断的陈述>",
+      "quote": "<来源引文：同上，逐字>",
+      "class": "attested",
+      "artifact": "<被引用的产物路径，相对工作区>",
+      "evidence_quote": "<产物里的逐字引文，不是来源引文>",
+      "judgement": "<判什么，一句话>"
+    },
+    {
+      "id": "U1",
+      "statement": "<只有用户能拍板的陈述>",
+      "quote": "<来源引文：同上，逐字>",
+      "class": "user",
+      "judgement": "<要用户确认什么，一句话>",
+      "user_confirm": "<仅回执模式：用户确认原话，逐字；台账模式删掉这一行，改用 prove --evidence 提交>"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "name": "lf-tamper-append",
+  "domain": "code",
+  "expect": "BLOCKED",
+  "covers": ["AC-6a"],
+  "note": "手工往台账末尾追加一条记录：链式哈希与尾锚都不认它，裁决报台账完整性失败并点名行号",
+  "files": {},
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "两步都要有标记：先打印 ALPHA_OK，再打印 BETA_OK。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "命令打印 ALPHA_OK 标记",
+        "quote": "先打印 ALPHA_OK",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('ALPHA_OK')"],
+        "expect": {"exit_code": 0, "stdout_has": ["ALPHA_OK"]}
+      },
+      {
+        "id": "K2",
+        "statement": "命令打印 BETA_OK 标记",
+        "quote": "再打印 BETA_OK",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('BETA_OK')"],
+        "expect": {"exit_code": 0, "stdout_has": ["BETA_OK"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["已冻结：契约 v1"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["prove", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["追加记录 2 条（已记录 2 / 被拒 0 / 未处理 0）"],
+      "max_seconds": 60
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（2/2 条达成）"],
+      "max_seconds": 30
+    },
+    {
+      "op": "append",
+      "path": "{state}/ledger.jsonl",
+      "content": "{\"seq\":4,\"kind\":\"proof\",\"at\":\"2026-01-01T00:00:00Z\",\"contract_version\":1,\"item\":\"K1\",\"digest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"status\":\"accepted\",\"prev_hash\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"hash\":\"2222222222222222222222222222222222222222222222222222222222222222\"}"
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 1,
+      "stdout_has": ["台账完整性失败", "第 4 行", "哈希链断裂", "不得宣称完成", "| 未裁决 |", "计数不可用：台账完整性校验未通过"],
+      "stdout_lacks": ["结论：通过"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": false
+}

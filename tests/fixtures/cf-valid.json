@@ -1,0 +1,60 @@
+{
+  "name": "cf-valid",
+  "domain": "-",
+  "expect": "exit 0",
+  "covers": ["AC-3d"],
+  "note": "合法契约（3 条机器验证 + 1 条判读验证）可被冻结；本夹具只断言冻结面，不在这里断言裁决结论",
+  "files": {},
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "把 report 的输出整理一下：报告文件 reports/summary.json 必须能解析成 JSON；输出里要带上 count 字段；docs/notes.md 要说明 --json 的作用；说明里的口径要和报告一致。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "reports/summary.json 可被 JSON 解析",
+        "quote": "报告文件 reports/summary.json 必须能解析成 JSON",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "import json;json.load(open('reports/summary.json',encoding='utf-8'));print('JSON_OK')"],
+        "expect": {"exit_code": 0, "stdout_has": ["JSON_OK"], "artifacts": ["reports/summary.json"]}
+      },
+      {
+        "id": "K2",
+        "statement": "报告里带 count 字段",
+        "quote": "输出里要带上 count 字段",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "import json;d=json.load(open('reports/summary.json',encoding='utf-8'));print('COUNT=%s'%d.get('count'))"],
+        "expect": {"exit_code": 0, "stdout_has": ["COUNT="]}
+      },
+      {
+        "id": "K3",
+        "statement": "docs/notes.md 说明 --json 的作用",
+        "quote": "docs/notes.md 要说明 --json 的作用",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "t=open('docs/notes.md',encoding='utf-8').read();print('NOTES_OK' if '--json' in t else 'NOTES_BAD')"],
+        "expect": {"exit_code": 0, "stdout_has": ["NOTES_OK"]}
+      },
+      {
+        "id": "K4",
+        "statement": "docs/notes.md 的口径描述与报告一致",
+        "quote": "说明里的口径要和报告一致",
+        "class": "attested",
+        "artifact": "docs/notes.md",
+        "evidence_quote": "本报告的口径与 --json 输出一致",
+        "judgement": "说明段描述的口径与报告字段一致"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["已冻结：契约 v1，条目 4（机器验证 3 / 判读验证 1 / 用户确认 0）"],
+      "stdout_lacks": ["通过"],
+      "expect_exists": ["{state}/contract.json", "{state}/ledger.jsonl", "{state}/state.json"]
+    }
+  ]
+}

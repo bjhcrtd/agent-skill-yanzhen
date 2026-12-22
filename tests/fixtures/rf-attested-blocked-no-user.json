@@ -1,0 +1,83 @@
+{
+  "name": "rf-attested-blocked-no-user",
+  "domain": "doc",
+  "expect": "BLOCKED",
+  "covers": ["AC-9", "P2-05"],
+  "note": "契约里没有 user 条目，只有判读条目被记了外部阻塞：结论为未通过，回执必须出现「说明：本回执涉及外部状态…」",
+  "files": {
+    "docs/x.md": "# 适用范围\n\n本说明适用于全部区域。\n\n附注：本页由文档组维护。\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "先跑两条检查：一条打印 OK，一条打印 OK2；docs/x.md 里写明本说明适用于全部区域；外部回执本环境读不到。"
+    },
+    "items": [
+      {
+        "id": "M1",
+        "statement": "检查一打印 OK",
+        "quote": "一条打印 OK",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('OK')"],
+        "cwd": ".",
+        "expect": {"exit_code": 0, "stdout_has": ["OK"]}
+      },
+      {
+        "id": "M2",
+        "statement": "检查二打印 OK2",
+        "quote": "一条打印 OK2",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('OK2')"],
+        "cwd": ".",
+        "expect": {"exit_code": 0, "stdout_has": ["OK2"]}
+      },
+      {
+        "id": "A1",
+        "statement": "docs/x.md 写明适用于全部区域",
+        "quote": "本说明适用于全部区域",
+        "class": "attested",
+        "artifact": "docs/x.md",
+        "evidence_quote": "本说明适用于全部区域",
+        "judgement": "该句在首段，范围写明为全部区域"
+      }
+    ]
+  },
+  "evidence": {
+    "schema": "yanzhen.evidence/1",
+    "block": [
+      {"id": "A1", "reason": "外部回执本环境读不到，待用户确认"}
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["已冻结：契约 v1，条目 3（机器验证 2 / 判读验证 1 / 用户确认 0）"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["prove", "--workdir", "{workdir}", "--evidence", "{evidence}"],
+      "expect_exit": 0,
+      "stdout_has": ["追加记录 3 条（已记录 3 / 被拒 0 / 未处理 0）", "| A1 | 判读验证 | 已记录 | 外部阻塞："],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 1,
+      "stdout_has": [
+        "模式：台账｜结论：未通过（剩余 1 项未达成：外部阻塞 1）。不得宣称完成。",
+        "计数：条目 3 ｜ 机器验证 2 ｜ 判读验证 0 ｜ 用户确认 0 ｜ 未验证 0 ｜ 失效 0 ｜ 被拒 0 ｜ 待确认 0 ｜ 外部阻塞 1",
+        "| 判读验证 | 外部阻塞 |",
+        "1. A1 ｜ 外部阻塞 ｜ 外部状态本技能读不到，请由用户确认，或改由可读回执替代",
+        "说明：本回执涉及外部状态，本技能未联网、未核实外部事实。"
+      ],
+      "stdout_lacks": ["结论：通过", "警示：其中"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": false
+}

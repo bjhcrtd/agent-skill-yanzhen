@@ -1,0 +1,47 @@
+{
+  "name": "rf-attest-quote-missing",
+  "domain": "doc",
+  "expect": "BLOCKED",
+  "covers": ["AC-8a"],
+  "note": "判读条目提交的引文改了一个实词，产物里定位不到；脚本拒收该证据并点名条目与引文片段",
+  "files": {
+    "report.md": "# 季度复盘\n\n## 摘要\n\n本季度交付节拍稳定，三条主线均按计划收口。\n\n## 数据\n\n四区 Q4 合计 3630 万元，较上季提升。\n\n## 结论\n\n下一季度继续按当前节拍推进，重点盯交付质量。\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "写一份 report.md 季度复盘：文件要非空；结论那句要写明下季度继续按当前节拍推进。"
+    },
+    "items": [
+      {
+        "id": "D1",
+        "statement": "report.md 存在且正文非空",
+        "quote": "文件要非空",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "t=open('report.md',encoding='utf-8').read();print('BYTES_OK' if t.strip() else 'EMPTY')"],
+        "expect": {"exit_code": 0, "stdout_has": ["BYTES_OK"], "artifacts": ["report.md"]}
+      },
+      {
+        "id": "D2",
+        "statement": "结论段落写明下季度继续按当前节拍推进",
+        "quote": "结论那句要写明下季度继续按当前节拍推进",
+        "class": "attested",
+        "artifact": "report.md",
+        "evidence_quote": "下一季度继续按原计划推进",
+        "judgement": "结论段表达的口径与摘要一致"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 1,
+      "stdout_has": ["引文无法定位", "D2", "引文片段", "未通过（剩余 1 项未达成：阻塞 1）。不得宣称完成。"],
+      "stdout_lacks": ["结论：通过"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

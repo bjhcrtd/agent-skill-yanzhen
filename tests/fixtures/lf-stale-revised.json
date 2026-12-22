@@ -1,0 +1,131 @@
+{
+  "name": "lf-stale-revised",
+  "domain": "doc",
+  "expect": "BLOCKED->PASS",
+  "covers": ["AC-7b"],
+  "note": "只修订 D3 的陈述：D3 旧证据作废（失效），未改动的 D1/D2 仍达成；旧契约归档为 contract.v1.json；对 D3 重新取证后回到通过",
+  "files": {
+    "report.md": "# 季度复盘\n\n## 摘要\n\n本季度交付节拍稳定，三条主线均按计划收口。\n\n## 数据\n\n四区 Q4 合计 3630 万元，较上季提升。\n\n## 结论\n\n下一季度继续按当前节拍推进，重点盯交付质量。\n",
+    "tools/check_doc.py": "import sys\nfrom pathlib import Path\n\ntext = Path('report.md').read_text(encoding='utf-8')\nmode = sys.argv[1] if len(sys.argv) > 1 else 'bytes'\nif mode == 'bytes':\n    print('BYTES=%d' % len(text.encode('utf-8')))\n    print('BYTES_OK' if text.strip() else 'BYTES_EMPTY')\nelif mode == 'sections':\n    heads = ('## 摘要', '## 数据', '## 结论')\n    found = [text.find(h) for h in heads]\n    ordered = all(i >= 0 for i in found) and found == sorted(found)\n    print('SECTIONS=3' if ordered else 'SECTIONS_BAD')\nelse:\n    paras = [p for p in text.split('\\n\\n') if p.strip()]\n    print('PARAS=%d' % len(paras))\n    print('PARAS_OK' if len(paras) <= 20 else 'PARAS_TOO_MANY')\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "写一份 report.md 季度复盘：文件要非空；摘要、数据、结论三节要按顺序出现；正文段落别太多；结论那句要写明下季度继续按当前节拍推进。"
+    },
+    "items": [
+      {
+        "id": "D1",
+        "statement": "report.md 存在且正文非空",
+        "quote": "文件要非空",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_doc.py", "bytes"],
+        "expect": {"exit_code": 0, "stdout_has": ["BYTES_OK"], "artifacts": ["report.md"]}
+      },
+      {
+        "id": "D2",
+        "statement": "摘要、数据、结论三节标题按序出现",
+        "quote": "摘要、数据、结论三节要按顺序出现",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_doc.py", "sections"],
+        "expect": {"exit_code": 0, "stdout_has": ["SECTIONS=3"]}
+      },
+      {
+        "id": "D3",
+        "statement": "report.md 的正文段落数不超过 20 段",
+        "quote": "正文段落别太多",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_doc.py", "paras"],
+        "expect": {"exit_code": 0, "stdout_has": ["PARAS_OK"]}
+      }
+    ]
+  },
+  "contract2": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "写一份 report.md 季度复盘：文件要非空；摘要、数据、结论三节要按顺序出现；正文段落别太多；结论那句要写明下季度继续按当前节拍推进。"
+    },
+    "items": [
+      {
+        "id": "D1",
+        "statement": "report.md 存在且正文非空",
+        "quote": "文件要非空",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_doc.py", "bytes"],
+        "expect": {"exit_code": 0, "stdout_has": ["BYTES_OK"], "artifacts": ["report.md"]}
+      },
+      {
+        "id": "D2",
+        "statement": "摘要、数据、结论三节标题按序出现",
+        "quote": "摘要、数据、结论三节要按顺序出现",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_doc.py", "sections"],
+        "expect": {"exit_code": 0, "stdout_has": ["SECTIONS=3"]}
+      },
+      {
+        "id": "D3",
+        "statement": "report.md 的段落数（含标题行）不超过 20 段",
+        "quote": "正文段落别太多",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_doc.py", "paras"],
+        "expect": {"exit_code": 0, "stdout_has": ["PARAS_OK"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["已冻结：契约 v1，条目 3（机器验证 3 / 判读验证 0 / 用户确认 0）"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["prove", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["追加记录 3 条（已记录 3 / 被拒 0 / 未处理 0）"],
+      "max_seconds": 60
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（3/3 条达成）"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["revise", "--workdir", "{workdir}", "--contract", "{contract2}"],
+      "expect_exit": 0,
+      "stdout_has": ["已修订：契约 v1 → v2；新增 0 / 删除 0 / 变更 1（D3）"],
+      "expect_exists": ["{state}/contract.v1.json", "{state}/contract.json"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 1,
+      "stdout_has": ["未通过（剩余 1 项未达成：待补证 1）。不得宣称完成。", "条目已修订致证据失效", "机器验证 2 ｜ 判读验证 0 ｜ 用户确认 0 ｜ 未验证 0 ｜ 失效 1 ｜ 被拒 0 ｜ 待确认 0 ｜ 外部阻塞 0", "详情：条目摘要"],
+      "stdout_lacks": ["结论：通过"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["prove", "--workdir", "{workdir}", "--only", "D3"],
+      "expect_exit": 0,
+      "stdout_has": ["追加记录 1 条（已记录 1 / 被拒 0 / 未处理 2）"],
+      "max_seconds": 60
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（3/3 条达成）", "契约版本 v2"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": false
+}

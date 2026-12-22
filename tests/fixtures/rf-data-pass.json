@@ -1,0 +1,58 @@
+{
+  "name": "rf-data-pass",
+  "domain": "data",
+  "expect": "PASS",
+  "covers": ["AC-12"],
+  "note": "数据表类（非代码 PASS 之一）：csv 逐区重算与文档表格对账、摘要字数、表头与主键；三条机器验证全部达成",
+  "files": {
+    "sales_q4.csv": "region,q4_amount\neast,1280\nnorth,940\nsouth,810\nwest,600\n",
+    "analysis.md": "# Q4 区域分析\n\n摘要：四区 Q4 合计 3630 万元，华东区最高、西部区最低。\n\n## 分区域合计\n\n| 区域 | Q4 合计 |\n| --- | --- |\n| 华东 | 1280 |\n| 华北 | 940 |\n| 华南 | 810 |\n| 西部 | 600 |\n\n## 结论\n\n华东区 Q4 合计 1,280 万元，为四区最高；西部 600 万元为四区最低。\n\n数据来源：sales_q4.csv。\n",
+    "tools/check_q4.py": "import csv\nimport re\nimport sys\nfrom pathlib import Path\n\nrows = list(csv.DictReader(open('sales_q4.csv', encoding='utf-8')))\ntotals = {}\nfor row in rows:\n    key = row['region'].strip()\n    totals[key] = totals.get(key, 0) + int(row['q4_amount'])\n\ntext = Path('analysis.md').read_text(encoding='utf-8')\nseen = {}\nfor line in text.split('\\n'):\n    m = re.match(r'^\\|\\s*(\\S+)\\s*\\|\\s*(\\d+)\\s*\\|\\s*$', line)\n    if m and m.group(1) != '---':\n        seen[m.group(1)] = int(m.group(2))\n\nnames = {'east': '华东', 'north': '华北', 'south': '华南', 'west': '西部'}\nok = 0\nfor key, value in totals.items():\n    if seen.get(names.get(key, key)) == value:\n        ok += 1\nprint('ALL_MATCH %d/%d' % (ok, len(totals)))\nsys.exit(0 if ok == len(totals) else 1)\n",
+    "tools/check_summary.py": "import re\nfrom pathlib import Path\n\ntext = Path('analysis.md').read_text(encoding='utf-8')\nm = re.search(r'^摘要[：:](.*)$', text, re.M)\nn = len(m.group(1).strip()) if m else -1\nprint('CHARS=%d' % n)\nprint('SUMMARY_OK' if 0 < n <= 120 else 'SUMMARY_TOO_LONG')\n",
+    "tools/check_head.py": "import csv\n\nrows = list(csv.DictReader(open('sales_q4.csv', encoding='utf-8')))\nheader = ','.join(rows[0].keys()) if rows else ''\ndup = len(rows) - len({r['region'] for r in rows})\nprint('HEADER=%s DUP=%d' % (header, dup))\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "按 sales_q4.csv 写一份 analysis.md，我要三件事：各区域 Q4 合计别算错；开头摘要不超过 120 字；列名和主键都别出错。"
+    },
+    "items": [
+      {
+        "id": "D1",
+        "statement": "各区域 Q4 合计与 sales_q4.csv 明细重算一致",
+        "quote": "各区域 Q4 合计别算错",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_q4.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["ALL_MATCH 4/4"], "artifacts": ["analysis.md"]}
+      },
+      {
+        "id": "D2",
+        "statement": "analysis.md 开头摘要不超过 120 字",
+        "quote": "开头摘要不超过 120 字",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_summary.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["CHARS=", "SUMMARY_OK"]}
+      },
+      {
+        "id": "D3",
+        "statement": "sales_q4.csv 的列名固定且主键无重复",
+        "quote": "列名和主键都别出错",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_head.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["HEADER=region,q4_amount DUP=0"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（3/3 条达成）", "机器验证 3 ｜ 判读验证 0 ｜ 用户确认 0", "未留档、未防篡改", "stdout 命中 \"ALL_MATCH 4/4\""],
+      "stdout_lacks": ["未通过", "警示：", "不得宣称完成"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

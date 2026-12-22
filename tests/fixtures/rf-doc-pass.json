@@ -1,0 +1,56 @@
+{
+  "name": "rf-doc-pass",
+  "domain": "doc",
+  "expect": "PASS",
+  "covers": ["AC-8b", "AC-12"],
+  "note": "文档类：文件非空 + 章节按序 = 机器验证 2，结论段引文 = 判读验证 1；断言类别列、两类计数分列与警示句",
+  "files": {
+    "report.md": "# 季度复盘\n\n## 摘要\n\n本季度交付节拍稳定，三条主线均按计划收口。\n\n## 数据\n\n四区 Q4 合计 3630 万元，较上季提升。\n\n## 结论\n\n下一季度继续按当前节拍推进，重点盯交付质量。\n",
+    "tools/check_doc.py": "import sys\nfrom pathlib import Path\n\ntext = Path('report.md').read_text(encoding='utf-8')\nmode = sys.argv[1] if len(sys.argv) > 1 else 'bytes'\nif mode == 'bytes':\n    print('BYTES=%d' % len(text.encode('utf-8')))\n    print('BYTES_OK' if text.strip() else 'BYTES_EMPTY')\nelif mode == 'sections':\n    heads = ('## 摘要', '## 数据', '## 结论')\n    found = [text.find(h) for h in heads]\n    ordered = all(i >= 0 for i in found) and found == sorted(found)\n    print('SECTIONS=3' if ordered else 'SECTIONS_BAD')\nelse:\n    paras = [p for p in text.split('\\n\\n') if p.strip()]\n    print('PARAS=%d' % len(paras))\n    print('PARAS_OK' if len(paras) <= 20 else 'PARAS_TOO_MANY')\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "写一份 report.md 季度复盘：文件要非空；摘要、数据、结论三节要按顺序出现；正文段落别太多；结论那句要写明下季度继续按当前节拍推进。"
+    },
+    "items": [
+      {
+        "id": "D1",
+        "statement": "report.md 存在且正文非空",
+        "quote": "文件要非空",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_doc.py", "bytes"],
+        "expect": {"exit_code": 0, "stdout_has": ["BYTES_OK"], "artifacts": ["report.md"]}
+      },
+      {
+        "id": "D2",
+        "statement": "摘要、数据、结论三节标题按序出现",
+        "quote": "摘要、数据、结论三节要按顺序出现",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_doc.py", "sections"],
+        "expect": {"exit_code": 0, "stdout_has": ["SECTIONS=3"], "stdout_absent": ["SECTIONS_BAD"]}
+      },
+      {
+        "id": "D3",
+        "statement": "结论段落写明下季度继续按当前节拍推进",
+        "quote": "结论那句要写明下季度继续按当前节拍推进",
+        "class": "attested",
+        "artifact": "report.md",
+        "evidence_quote": "下一季度继续按当前节拍推进",
+        "judgement": "结论段表达的口径与摘要一致，未出现相反表述"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（3/3 条达成）", "| 判读验证 | 达成 |", "机器验证 2 ｜ 判读验证 1 ｜ 用户确认 0", "警示：其中 1 条为判读验证、非机器验证（D3）。", "引文 @第 13 行：下一季度继续按当前节拍推进"],
+      "stdout_lacks": ["未通过", "不得宣称完成"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

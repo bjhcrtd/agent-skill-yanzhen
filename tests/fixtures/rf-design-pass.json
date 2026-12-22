@@ -1,0 +1,50 @@
+{
+  "name": "rf-design-pass",
+  "domain": "design",
+  "expect": "PASS",
+  "covers": ["AC-12"],
+  "note": "设计产出类（非代码 PASS 之三）：页面非空 + 主题色变量落在样式里 + 本地资源无断链是机器验证；视觉还原度只能判读",
+  "files": {
+    "index.html": "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n  <meta charset=\"utf-8\">\n  <link rel=\"stylesheet\" href=\"theme.css\">\n  <title>季度报告首屏</title>\n</head>\n<body>\n  <header class=\"site-header\">\n    <img src=\"assets/logo.svg\" alt=\"站点标识\">\n    <h1>季度报告</h1>\n  </header>\n  <main>\n    <p class=\"lead\">按设计稿还原的首屏文案。</p>\n  </main>\n</body>\n</html>\n",
+    "theme.css": ":root {\n  --brand: #1f6feb;\n  --radius: 6px;\n}\n\n.site-header {\n  color: var(--brand);\n}\n",
+    "assets/logo.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"20\" fill=\"#1f6feb\"/></svg>\n",
+    "tools/check_design.py": "import re\nfrom pathlib import Path\n\nhtml = Path('index.html').read_text(encoding='utf-8')\ncss = Path('theme.css').read_text(encoding='utf-8')\nok_page = len(html.strip()) > 0\nok_brand = ('--brand:' in css) and ('#1f6feb' in css)\nrefs = re.findall(r'(?:href|src)=\"([^\"]+)\"', html)\nlocal = [r for r in refs if not r.startswith(('http://', 'https://', '//', '#'))]\nmissing = [r for r in local if not Path(r).exists()]\nprint('TOKENS_OK' if (ok_page and ok_brand) else 'TOKENS_BAD')\nprint('LINKS=%d/%d' % (len(local) - len(missing), len(local)))\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "按设计稿还原一版页面：页面要按设计稿还原；配色要跟设计稿一致；本地资源不许有断链。"
+    },
+    "items": [
+      {
+        "id": "G1",
+        "statement": "页面非空，主题色变量与取值出现在样式文件里，本地资源无断链",
+        "quote": "页面要按设计稿还原",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_design.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["TOKENS_OK", "LINKS=2/2"], "artifacts": ["index.html"]}
+      },
+      {
+        "id": "G2",
+        "statement": "主题色取值与设计稿主色一致",
+        "quote": "配色要跟设计稿一致",
+        "class": "attested",
+        "artifact": "theme.css",
+        "evidence_quote": "--brand: #1f6feb;",
+        "judgement": "品牌色取值与设计稿主色一致，未被替换成近似色"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（2/2 条达成）", "| 判读验证 | 达成 |", "警示：其中 1 条为判读验证、非机器验证（G2）。"],
+      "stdout_lacks": ["未通过", "不得宣称完成"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

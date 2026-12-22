@@ -1,0 +1,46 @@
+{
+  "name": "rf-code-timeout",
+  "domain": "code",
+  "expect": "BLOCKED",
+  "covers": ["AC-4"],
+  "note": "K2 声明 timeout=3 却睡 30 秒；工具在声明超时后立刻回收子进程，max_seconds 断言它不会挂死",
+  "files": {},
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "确认 go 命令会立刻返回：先打印 GO，再打印 TICK。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "命令打印 GO 标记",
+        "quote": "先打印 GO",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('GO')"],
+        "timeout": 30,
+        "expect": {"exit_code": 0, "stdout_has": ["GO"]}
+      },
+      {
+        "id": "K2",
+        "statement": "命令在一秒内打印 TICK 并返回",
+        "quote": "再打印 TICK",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "import time; time.sleep(30)"],
+        "timeout": 3,
+        "expect": {"exit_code": 0, "stdout_has": ["TICK"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 1,
+      "stdout_has": ["未通过（剩余 1 项未达成：阻塞 1）。不得宣称完成。", "命令超时", "K2", "超过 3 秒", "| 被拒 | 超时 3s |"],
+      "stdout_lacks": ["结论：通过"],
+      "max_seconds": 25
+    }
+  ],
+  "snapshots": true
+}

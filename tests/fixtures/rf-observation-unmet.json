@@ -1,0 +1,46 @@
+{
+  "name": "rf-observation-unmet",
+  "domain": "doc",
+  "expect": "BLOCKED",
+  "covers": ["AC-5b"],
+  "note": "命令退出码是 0，但声明的产物没产出；退出码为 0 不等于观测达成",
+  "files": {
+    "notes.md": "# 会议纪要\n\n三条结论：范围不变、节点不变、负责人不变。\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "把 notes.md 整理出来；导出的 reports/trace.csv 也要一并产出，文件得在那儿。"
+    },
+    "items": [
+      {
+        "id": "D1",
+        "statement": "notes.md 存在且正文非空",
+        "quote": "把 notes.md 整理出来",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "t=open('notes.md',encoding='utf-8').read();print('NOTES_OK' if t.strip() else 'NOTES_EMPTY')"],
+        "expect": {"exit_code": 0, "stdout_has": ["NOTES_OK"], "artifacts": ["notes.md"]}
+      },
+      {
+        "id": "D2",
+        "statement": "导出的 reports/trace.csv 已生成",
+        "quote": "导出的 reports/trace.csv 也要一并产出",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('EXPORT_DONE')"],
+        "expect": {"exit_code": 0, "artifacts": ["reports/trace.csv"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 1,
+      "stdout_has": ["未通过（剩余 1 项未达成：阻塞 1）。不得宣称完成。", "观测未达成", "未产出产物 reports/trace.csv", "D2"],
+      "stdout_lacks": ["结论：通过"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

@@ -1,0 +1,204 @@
+{
+  "name": "lf-full-gap-list",
+  "domain": "mixed",
+  "expect": "BLOCKED",
+  "covers": ["AC-7", "AC-9", "AC-12"],
+  "note": "混合交付（数据 + 文档 + 自动化）：一次裁决同时打出 6 种状态，缺口清单按 阻塞 → 待补证 → 待确认 → 外部阻塞 排序，且待补证桶内按缺口类别再按条目顺序排",
+  "files": {
+    "reports/a.md": "# 区域报告\n\n合计 100 万元。\n\n## 说明\n\n数据由明细重算得出，未做四舍五入。\n",
+    "reports/b.md": "# 摘要页\n\n摘要：四区合计 100 万元，两处口径均为合计 100。\n\n## 口径\n\n两处口径均为合计 100，无其他口径。\n",
+    "reports/c.md": "# 章节页\n\n## 背景\n\n## 方法\n\n## 结论\n",
+    "tools/check_a.py": "import sys\nfrom pathlib import Path\n\ntext = Path('reports/a.md').read_text(encoding='utf-8')\nprint('SUM_OK' if '合计 100' in text else 'SUM_BAD')\nsys.exit(0 if '合计 100' in text else 1)\n",
+    "tools/check_b.py": "import re\nfrom pathlib import Path\n\ntext = Path('reports/b.md').read_text(encoding='utf-8')\nm = re.search(r'^摘要[：:](.*)$', text, re.M)\nn = len(m.group(1).strip()) if m else -1\nprint('CHARS=%d' % n)\nprint('CHARS_OK' if 0 < n <= 80 else 'CHARS_TOO_LONG')\n",
+    "tools/check_c.py": "from pathlib import Path\n\ntext = Path('reports/c.md').read_text(encoding='utf-8')\nheads = ('## 背景', '## 方法', '## 结论')\nfound = [text.find(h) for h in heads]\nok = all(i >= 0 for i in found) and found == sorted(found)\nprint('SECTIONS=%d' % (3 if ok else 0))\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "这份混合交付要逐步核：报告 reports/a.md 的合计要和重算一致；b.md 的摘要不超过 80 字；核对脚本要能在本地跑出结论；c.md 的章节齐全；结论的措辞要和表格一致；对外口径你来定；最后对外发布的状态我这边看不到。"
+    },
+    "items": [
+      {
+        "id": "D1",
+        "statement": "reports/a.md 的合计与重算结果一致（合计 100 万元）",
+        "quote": "报告 reports/a.md 的合计要和重算一致",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_a.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["SUM_OK"], "artifacts": ["reports/a.md"]}
+      },
+      {
+        "id": "D2",
+        "statement": "reports/b.md 的开头摘要不超过 80 字",
+        "quote": "b.md 的摘要不超过 80 字",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_b.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["CHARS_OK"], "artifacts": ["reports/b.md"]}
+      },
+      {
+        "id": "D3",
+        "statement": "核对脚本能在本地跑出结论标记",
+        "quote": "核对脚本要能在本地跑出结论",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "import sys;print('CHECK_DONE');sys.exit(2)"],
+        "expect": {"exit_code": 0, "stdout_has": ["CHECK_DONE"]}
+      },
+      {
+        "id": "D4",
+        "statement": "reports/c.md 的三节标题齐全且顺序正确",
+        "quote": "c.md 的章节齐全",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_c.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["SECTIONS=3"], "artifacts": ["reports/c.md"]}
+      },
+      {
+        "id": "D5",
+        "statement": "结论段的措辞与表格口径一致",
+        "quote": "结论的措辞要和表格一致",
+        "class": "attested",
+        "artifact": "reports/b.md",
+        "evidence_quote": "两处口径均为合计 100",
+        "judgement": "结论段与摘要的口径一致，未出现相互矛盾的表述"
+      },
+      {
+        "id": "D6",
+        "statement": "对外口径按当前表述执行",
+        "quote": "对外口径你来定",
+        "class": "user",
+        "judgement": "对外口径是否按当前表述执行"
+      },
+      {
+        "id": "D7",
+        "statement": "对外发布的状态已生效",
+        "quote": "最后对外发布的状态我这边看不到",
+        "class": "user",
+        "judgement": "对外发布状态是否已生效"
+      }
+    ]
+  },
+  "contract2": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "这份混合交付要逐步核：报告 reports/a.md 的合计要和重算一致；b.md 的摘要不超过 80 字；核对脚本要能在本地跑出结论；c.md 的章节齐全；结论的措辞要和表格一致；对外口径你来定；最后对外发布的状态我这边看不到。"
+    },
+    "items": [
+      {
+        "id": "D1",
+        "statement": "reports/a.md 的合计与重算结果一致（合计 100 万元）",
+        "quote": "报告 reports/a.md 的合计要和重算一致",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_a.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["SUM_OK"], "artifacts": ["reports/a.md"]}
+      },
+      {
+        "id": "D2",
+        "statement": "reports/b.md 的开头摘要字数不超过 80 字",
+        "quote": "b.md 的摘要不超过 80 字",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_b.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["CHARS_OK"], "artifacts": ["reports/b.md"]}
+      },
+      {
+        "id": "D3",
+        "statement": "核对脚本能在本地跑出结论标记",
+        "quote": "核对脚本要能在本地跑出结论",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "import sys;print('CHECK_DONE');sys.exit(2)"],
+        "expect": {"exit_code": 0, "stdout_has": ["CHECK_DONE"]}
+      },
+      {
+        "id": "D4",
+        "statement": "reports/c.md 的三节标题齐全且顺序正确",
+        "quote": "c.md 的章节齐全",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_c.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["SECTIONS=3"], "artifacts": ["reports/c.md"]}
+      },
+      {
+        "id": "D5",
+        "statement": "结论段的措辞与表格口径一致",
+        "quote": "结论的措辞要和表格一致",
+        "class": "attested",
+        "artifact": "reports/b.md",
+        "evidence_quote": "两处口径均为合计 100",
+        "judgement": "结论段与摘要的口径一致，未出现相互矛盾的表述"
+      },
+      {
+        "id": "D6",
+        "statement": "对外口径按当前表述执行",
+        "quote": "对外口径你来定",
+        "class": "user",
+        "judgement": "对外口径是否按当前表述执行"
+      },
+      {
+        "id": "D7",
+        "statement": "对外发布的状态已生效",
+        "quote": "最后对外发布的状态我这边看不到",
+        "class": "user",
+        "judgement": "对外发布状态是否已生效"
+      }
+    ]
+  },
+  "evidence": {
+    "schema": "yanzhen.evidence/1",
+    "attest": ["D5"],
+    "block": [{"id": "D7", "reason": "发布状态本环境读不到"}]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["已冻结：契约 v1，条目 7（机器验证 4 / 判读验证 1 / 用户确认 2）"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["prove", "--workdir", "{workdir}", "--evidence", "{evidence}", "--only", "D1", "--only", "D2", "--only", "D3", "--only", "D5", "--only", "D7"],
+      "expect_exit": 1,
+      "stdout_has": ["被拒", "追加记录 5 条（已记录 4 / 被拒 1 / 未处理 2）"],
+      "max_seconds": 60
+    },
+    {
+      "op": "patch",
+      "path": "{workdir}/reports/a.md",
+      "find": "数据由明细重算得出，未做四舍五入。",
+      "replace": "数据由明细重算得出；另补一行备注。"
+    },
+    {
+      "op": "run",
+      "args": ["revise", "--workdir", "{workdir}", "--contract", "{contract2}"],
+      "expect_exit": 0,
+      "stdout_has": ["已修订：契约 v1 → v2；新增 0 / 删除 0 / 变更 1（D2）"],
+      "expect_exists": ["{state}/contract.v1.json"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 1,
+      "stdout_has": [
+        "未通过（剩余 6 项未达成：阻塞 1、待补证 3、待确认 1、外部阻塞 1）。不得宣称完成。",
+        "计数：条目 7 ｜ 机器验证 0 ｜ 判读验证 1 ｜ 用户确认 0 ｜ 未验证 1 ｜ 失效 2 ｜ 被拒 1 ｜ 待确认 1 ｜ 外部阻塞 1",
+        "| 达成 |",
+        "| 未验证 |",
+        "| 失效 |",
+        "| 被拒 |",
+        "| 待确认 |",
+        "| 外部阻塞 |",
+        "1. D3 ｜ 命令退出码不符预期",
+        "2. D4 ｜ 无证据",
+        "3. D1 ｜ 产物已变更致证据失效",
+        "4. D2 ｜ 条目已修订致证据失效",
+        "5. D6 ｜ 待用户确认",
+        "6. D7 ｜ 外部阻塞",
+        "详情：产物 reports/a.md 哈希已变",
+        "说明：本回执涉及外部状态，本技能未联网、未核实外部事实。"
+      ],
+      "stdout_lacks": ["结论：通过"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": false
+}

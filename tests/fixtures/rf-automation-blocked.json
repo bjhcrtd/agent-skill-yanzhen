@@ -1,0 +1,54 @@
+{
+  "name": "rf-automation-blocked",
+  "domain": "automation",
+  "expect": "BLOCKED",
+  "covers": ["AC-12"],
+  "note": "自动化操作类（诚实路径）：本地导出的回执文件可读，所以能有一条机器证据；对外投递是否到达、最终状态如何，本环境读不到，只能待用户确认或记外部阻塞",
+  "files": {
+    "outbox/receipt_a2.json": "{\"task_id\": \"job-7741\", \"channel\": \"mail\", \"status\": \"exported\", \"records\": 3}\n",
+    "tools/check_outbox.py": "import json\nfrom pathlib import Path\n\ndata = json.loads(Path('outbox/receipt_a2.json').read_text(encoding='utf-8'))\nprint('LOCAL_RECEIPT_TASK=%s' % data.get('task_id'))\nprint('LOCAL_RECEIPT_RECORDS=%s' % data.get('records'))\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "把这封通知发给三位收件人，并导出本地回执：本地导出的回执文件要能读到 task_id 和条数；收件人有没有真的收到，我这边看不到；投递链路的最终状态得由你确认。"
+    },
+    "items": [
+      {
+        "id": "A1",
+        "statement": "本地导出的回执文件存在且能读出 task_id 与条数",
+        "quote": "本地导出的回执文件要能读到 task_id 和条数",
+        "class": "machine",
+        "command": ["${PYTHON}", "tools/check_outbox.py"],
+        "expect": {"exit_code": 0, "stdout_has": ["LOCAL_RECEIPT_TASK=job-7741", "LOCAL_RECEIPT_RECORDS=3"], "artifacts": ["outbox/receipt_a2.json"]}
+      },
+      {
+        "id": "A2",
+        "statement": "收件人确实收到了这封通知",
+        "quote": "收件人有没有真的收到，我这边看不到",
+        "class": "user",
+        "judgement": "收件人是否真的收到这封通知（外部投递状态本环境读不到）"
+      },
+      {
+        "id": "A3",
+        "statement": "对外投递的最终状态已生效",
+        "quote": "投递链路的最终状态得由你确认",
+        "class": "user",
+        "judgement": "对外投递的最终状态是否生效",
+        "blocked": "投递回执在本环境读不到"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 1,
+      "stdout_has": ["未通过（剩余 2 项未达成：待确认 1、外部阻塞 1）。不得宣称完成。", "待确认", "外部阻塞", "说明：本回执涉及外部状态，本技能未联网、未核实外部事实。", "外部阻塞：投递回执在本环境读不到", "待确认：收件人是否真的收到这封通知"],
+      "stdout_lacks": ["结论：通过", "：阻塞 1"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

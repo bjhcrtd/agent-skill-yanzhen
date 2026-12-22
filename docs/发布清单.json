@@ -1,0 +1,108 @@
+{
+  "schema": "yanzhen-release-manifest/1",
+  "name": "yanzhen",
+  "display_name": "验真",
+  "version": "1.0.0",
+  "platform": "workbuddy",
+  "channel": "marketplace",
+  "zip_file": "yanzhen.zip",
+  "zip_path": "05-发布/yanzhen.zip",
+  "zip_bytes": 89374,
+  "zip_sha256": "2d41b3f9d65bc22a532afce5d04031cb61415ca51a3e22ae02697a4472a67691",
+  "file_count": 32,
+  "uncompressed_bytes": 242695,
+  "packaged_at": "2026-12-22T19:22:32+0800",
+  "manifest_generated_at": "2026-12-22T19:27:01+0800",
+  "validate": {
+    "command": "validate_skill.py 03-源码/yanzhen --platform workbuddy --channel marketplace",
+    "exit_code": 0,
+    "errors": 0,
+    "warnings": 0,
+    "stdout_line": "通过 (0 warning(s))",
+    "stderr_note": "PyYAML 不可用：使用随包预编译快照 scripts/contract.snapshot.json"
+  },
+  "package": {
+    "command": "package_skill.py 03-源码/yanzhen 05-发布 --platform workbuddy --channel marketplace",
+    "exit_code": 0,
+    "artifact_selfcheck": "无杂质"
+  },
+  "selftest": {
+    "output": "selftest: 11 groups, 81 assertions, ok",
+    "exit_code": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "eccbc7a8420c0633bac0fb005a14e4521cbaf93eb449ab1f6cea4bf74a6a9d32"
+  },
+  "fixtures": {
+    "output_tail": "fixtures: 25/25 ok",
+    "ok_lines": 25,
+    "exit_code": 0,
+    "duration_seconds": 40.9
+  },
+  "install_smoke": {
+    "extracted_to": "/tmp/yz-smoke-20261222-192250/yanzhen",
+    "selftest_cwd_skill_dir_exit_code": 0,
+    "fixtures_cwd_skill_dir_exit_code": 0,
+    "selftest_cwd_tmp_abs_path_exit_code": 0,
+    "stdout_byte_identical_across_cwd": true,
+    "files_after_smoke": 32,
+    "pollution": [],
+    "source_tree_unchanged": true
+  },
+  "qa_basis": {
+    "report": "04-QA/quality-report.md",
+    "round1": "不通过（AC 11/12，P1=2）",
+    "round2": "通过（AC 12/12，rubric A7/7 B5/5 C5/5，P0=0 P1=0）"
+  },
+  "known_items": [
+    {
+      "id": "P2-04",
+      "status": "accepted",
+      "summary": "scripts/yanzhen.py 2417 行超出设计预算 900-1100 行；无功能影响，已登记为 R2 预算基线（design-blueprint.md 附录 D）"
+    },
+    {
+      "id": "MATCH-VIEW-CR",
+      "status": "documented",
+      "summary": "匹配视图把 CRLF/CR 归一为 LF，针对 CR 本身的断言（如 re:\\r）不会命中；改用可见字面量或 artifacts；台账存储仍取原始字节"
+    },
+    {
+      "id": "PDF-QUOTE",
+      "status": "documented",
+      "summary": "不支持 PDF 与二进制产物引文定位，显式拒收并给修法提示"
+    },
+    {
+      "id": "STATE-TYPE-ONLY",
+      "status": "documented",
+      "summary": "状态结构校验只管类型（损坏→exit 2 E-STATE-CORRUPT），值不对仍走台账完整性失败 exit 1"
+    },
+    {
+      "id": "DESC-SYMMETRY",
+      "status": "observed",
+      "summary": "description_zh 同义问法枚举比 description_en 更丰富，语义与边界一致"
+    },
+    {
+      "id": "RECEIPT-NO-CROSS-TURN",
+      "status": "by-design",
+      "summary": "回执模式不留状态，无跨回合失效检测；要失效检测走台账模式"
+    },
+    {
+      "id": "CHAIN-NOT-ANTI-RECOMPUTE",
+      "status": "by-design",
+      "summary": "链式哈希防手改不防持有脚本者重算整条链"
+    },
+    {
+      "id": "ATTESTED-SCOPE",
+      "status": "by-design",
+      "summary": "判读条目只证引文在产物里找得到，不证引文支持结论"
+    },
+    {
+      "id": "NO-NETWORK",
+      "status": "by-design",
+      "summary": "不联网核实外部事实，外部状态由用户确认"
+    }
+  ],
+  "artifacts": [
+    "05-发布/yanzhen.zip",
+    "05-发布/交付说明.md",
+    "05-发布/发布清单.json"
+  ]
+}

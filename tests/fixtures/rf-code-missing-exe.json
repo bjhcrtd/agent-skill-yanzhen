@@ -1,0 +1,36 @@
+{
+  "name": "rf-code-missing-exe",
+  "domain": "code",
+  "expect": "BLOCKED",
+  "covers": ["AC-4"],
+  "note": "可执行文件不存在时脚本不得崩溃，该条落 rejected + 命令不可执行",
+  "files": {},
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "确认检查器可用：运行 yanzhen-no-such-tool --version，输出要含版本号。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "检查器的 --version 输出含版本号",
+        "quote": "运行 yanzhen-no-such-tool --version",
+        "class": "machine",
+        "command": ["yanzhen-no-such-tool", "--version"],
+        "expect": {"exit_code": 0, "stdout_has": ["version"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 1,
+      "stdout_has": ["未通过（剩余 1 项未达成：阻塞 1）。不得宣称完成。", "命令不可执行", "K1", "命令不可执行：yanzhen-no-such-tool"],
+      "stdout_lacks": ["结论：通过", "Traceback"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

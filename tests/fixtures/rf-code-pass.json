@@ -1,0 +1,67 @@
+{
+  "name": "rf-code-pass",
+  "domain": "code",
+  "expect": "PASS",
+  "covers": ["AC-4", "AC-9", "AC-10a", "AC-12"],
+  "note": "3 条只读机器条目 + 1 条判读条目全部达成；snapshots 为证：回执模式零落盘、回执只出现在 stdout",
+  "files": {
+    "reports/summary.json": "{\"complete\": true, \"count\": 3, \"generated_by\": \"report\"}\n",
+    "docs/notes.md": "# report 说明\n\n本报告的口径与 --json 输出一致，字段包含 complete 与 count。\n",
+    "README.txt": "workspace sample\n"
+  },
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "把 report 的输出整理一下：报告文件 reports/summary.json 必须能解析成 JSON；输出里要带上 count 字段；写一份 docs/notes.md 说明 --json 的作用；说明里的口径要和报告一致。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "reports/summary.json 可被 JSON 解析且 complete 为真",
+        "quote": "报告文件 reports/summary.json 必须能解析成 JSON",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "import json;d=json.load(open('reports/summary.json',encoding='utf-8'));print('JSON_OK' if d.get('complete') else 'JSON_BAD')"],
+        "cwd": ".",
+        "timeout": 60,
+        "expect": {"exit_code": 0, "stdout_has": ["JSON_OK"], "artifacts": ["reports/summary.json"]}
+      },
+      {
+        "id": "K2",
+        "statement": "报告里的 count 字段取值可被读出",
+        "quote": "输出里要带上 count 字段",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "import json;d=json.load(open('reports/summary.json',encoding='utf-8'));print('COUNT=%s'%d.get('count'))"],
+        "expect": {"exit_code": 0, "stdout_has": ["COUNT=", "re:COUNT=[0-9]+"]}
+      },
+      {
+        "id": "K3",
+        "statement": "docs/notes.md 存在且提到 --json",
+        "quote": "写一份 docs/notes.md 说明 --json 的作用",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "t=open('docs/notes.md',encoding='utf-8').read();print('NOTES_OK' if '--json' in t else 'NOTES_BAD')"],
+        "expect": {"exit_code": 0, "stdout_has": ["NOTES_OK"], "stdout_absent": ["NOTES_BAD"], "artifacts": ["docs/notes.md"]}
+      },
+      {
+        "id": "K4",
+        "statement": "docs/notes.md 的口径描述与报告字段一致",
+        "quote": "说明里的口径要和报告一致",
+        "class": "attested",
+        "artifact": "docs/notes.md",
+        "evidence_quote": "本报告的口径与 --json 输出一致",
+        "judgement": "说明段描述的口径与 reports/summary.json 的字段一致"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["模式：回执（轻量）｜结论：通过（4/4 条达成）", "未留档、未防篡改", "警示：其中 1 条为判读验证、非机器验证（K4）。", "机器验证 3 ｜ 判读验证 1 ｜ 用户确认 0"],
+      "stdout_lacks": ["未通过", "不得宣称完成", "模式：台账"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

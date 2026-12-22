@@ -1,0 +1,44 @@
+{
+  "name": "rf-code-exit-mismatch",
+  "domain": "code",
+  "expect": "BLOCKED",
+  "covers": ["AC-4"],
+  "note": "K2 打印了标记却以退出码 2 结束；工具亲自执行并记账，该条被拒、结论未通过",
+  "files": {},
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "给 report 加一个分段导出：先打印 CHUNK_READY，再打印 CHUNK_DONE；两个标记都要出现。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "命令打印 CHUNK_READY 标记",
+        "quote": "先打印 CHUNK_READY",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('CHUNK_READY')"],
+        "expect": {"exit_code": 0, "stdout_has": ["CHUNK_READY"], "stdout_absent": ["CHUNK_FAILED"]}
+      },
+      {
+        "id": "K2",
+        "statement": "命令打印 CHUNK_DONE 标记并以 0 退出",
+        "quote": "再打印 CHUNK_DONE",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "import sys;print('CHUNK_DONE');sys.exit(2)"],
+        "expect": {"exit_code": 0, "stdout_has": ["CHUNK_DONE"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 1,
+      "stdout_has": ["未通过（剩余 1 项未达成：阻塞 1）。不得宣称完成。", "命令退出码不符预期", "K2", "exit 2，期望 0", "| K2 | 命令打印 CHUNK_DONE 标记并以 0 退出 | 机器验证 | 被拒 | exit 2（期望 0） |"],
+      "stdout_lacks": ["结论：通过", "可以交付"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}

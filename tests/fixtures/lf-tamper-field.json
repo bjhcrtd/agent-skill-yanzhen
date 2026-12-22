@@ -1,0 +1,72 @@
+{
+  "name": "lf-tamper-field",
+  "domain": "code",
+  "expect": "BLOCKED",
+  "covers": ["AC-6b"],
+  "note": "手改某条记录的 observation.exit_code（0 改 7）：该行内容摘要与 hash 不符，裁决点名第 2 行",
+  "files": {},
+  "contract": {
+    "schema": "yanzhen.contract/1",
+    "source": {
+      "kind": "user-message",
+      "text": "两步都要有标记：先打印 ALPHA_OK，再打印 BETA_OK。"
+    },
+    "items": [
+      {
+        "id": "K1",
+        "statement": "命令打印 ALPHA_OK 标记",
+        "quote": "先打印 ALPHA_OK",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('ALPHA_OK')"],
+        "expect": {"exit_code": 0, "stdout_has": ["ALPHA_OK"]}
+      },
+      {
+        "id": "K2",
+        "statement": "命令打印 BETA_OK 标记",
+        "quote": "再打印 BETA_OK",
+        "class": "machine",
+        "command": ["${PYTHON}", "-c", "print('BETA_OK')"],
+        "expect": {"exit_code": 0, "stdout_has": ["BETA_OK"]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["freeze", "--workdir", "{workdir}", "--contract", "{contract}"],
+      "expect_exit": 0,
+      "stdout_has": ["已冻结：契约 v1"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["prove", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["追加记录 2 条（已记录 2 / 被拒 0 / 未处理 0）"],
+      "max_seconds": 60
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 0,
+      "stdout_has": ["结论：通过（2/2 条达成）"],
+      "max_seconds": 30
+    },
+    {
+      "op": "patch",
+      "path": "{state}/ledger.jsonl",
+      "find": "\"exit_code\":0",
+      "replace": "\"exit_code\":7",
+      "count": 1
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 1,
+      "stdout_has": ["台账完整性失败", "第 2 行", "内容被改动", "不得宣称完成"],
+      "stdout_lacks": ["结论：通过"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": false
+}

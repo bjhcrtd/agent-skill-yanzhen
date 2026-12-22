@@ -1,0 +1,30 @@
+{
+  "name": "in-input-errors",
+  "domain": "-",
+  "expect": "exit 2",
+  "covers": ["AC-9"],
+  "note": "输入错误面：契约文件不存在、状态目录未冻结；两次都必须 exit 2 且输出不含「通过」二字",
+  "files": {
+    "note.txt": "empty workspace marker\n"
+  },
+  "steps": [
+    {
+      "op": "run",
+      "args": ["receipt", "--workdir", "{workdir}", "--contract", "{tmp}/in/no-such-contract.json"],
+      "expect_exit": 2,
+      "stdout_has": ["INPUT-ERROR", "E-CONTRACT-READ", "未产生回执"],
+      "stdout_lacks": ["通过"],
+      "max_seconds": 30
+    },
+    {
+      "op": "run",
+      "args": ["judge", "--workdir", "{workdir}"],
+      "expect_exit": 2,
+      "stdout_has": ["INPUT-ERROR", "E-NOT-FROZEN"],
+      "stdout_lacks": ["通过"],
+      "expect_missing": ["{state}/contract.json", "{state}/receipt.md"],
+      "max_seconds": 30
+    }
+  ],
+  "snapshots": true
+}
